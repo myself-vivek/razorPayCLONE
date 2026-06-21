@@ -1,0 +1,61 @@
+package com.projectsByVivek.razorPayM.operationsService.entity;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.projectsByVivek.razorPayM.common.enums.WebhookEventStatus;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.UUID;
+
+@Entity
+@Table(name = "webhook_event")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class WebHookEvent {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false)
+    private UUID merchantId;
+
+    @Column(nullable = false)
+    private String eventType;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String,Object> payload;
+
+    @Column(nullable = false)
+    private String targetUrl;
+
+    @Column(nullable = false)
+    private String signature;
+
+    @Enumerated(EnumType.STRING)
+    private WebhookEventStatus webhookEventStatus;
+
+    @Column(nullable = false)
+    private Integer attempts = 0;
+
+
+    private LocalDateTime nextRetryAt;
+
+    private LocalDateTime lastAttemptAt;
+
+    private Integer lastResponseCode;
+
+    private String lastResponseBody;
+
+    private LocalDateTime deliveredAt;
+
+
+}
