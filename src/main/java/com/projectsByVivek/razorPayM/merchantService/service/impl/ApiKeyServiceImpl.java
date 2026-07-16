@@ -4,6 +4,7 @@ import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
 import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
 import com.projectsByVivek.razorPayM.merchantService.dto.request.CreateApiKeyRequest;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyCreateResponse;
+import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyResponse;
 import com.projectsByVivek.razorPayM.merchantService.entity.ApiKey;
 import com.projectsByVivek.razorPayM.merchantService.entity.Merchant;
 import com.projectsByVivek.razorPayM.merchantService.repository.ApiKeyRepository;
@@ -12,7 +13,9 @@ import com.projectsByVivek.razorPayM.merchantService.service.ApiKeyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -24,6 +27,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
     private final ApiKeyRepository apiKeyRepository;
 
     @Override
+    @Transactional
     public ApiKeyCreateResponse create(UUID merchantId, CreateApiKeyRequest request) {
 
         Merchant merchant = merchantRepository.findById(merchantId)
@@ -44,5 +48,30 @@ public class ApiKeyServiceImpl implements ApiKeyService {
 
 
         return new ApiKeyCreateResponse(apiKey.getId(), keyId, rawSecret, request.environmentType());
+    }
+
+    @Override
+    public List<ApiKeyResponse> listByMerchant(UUID merchantId) {
+        return apiKeyRepository.findByMerchant_Id(merchantId)
+                .stream().map(apiKey -> new ApiKeyResponse(
+                        apiKey.getId(),
+                        apiKey.getKeyId(),
+                        apiKey.getEnvironmentType(),
+                        apiKey.isEnabled(),
+                        apiKey.getLastUsedAt(),
+                        null
+                )).toList();
+    }
+
+    @Override
+    @Transactional
+    public void revoke(UUID merchantId, UUID keyId) {
+        ApiKey apiKey = apiKeyRepository.findById(keyId)
+                .filter(k-> k.getMerchant().getId().equals(merchantId))
+                .orElseThrow(()-> new ResourceNotFoundException("ApiKey",keyId));
+
+        apiKey.setEnabled(false);
+
+
     }
 }
