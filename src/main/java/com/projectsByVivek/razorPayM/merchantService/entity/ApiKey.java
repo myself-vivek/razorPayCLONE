@@ -28,12 +28,13 @@ public class ApiKey {
     private String keyId;
 
     @Column(nullable = false)
-    private String keySecretKey;
+    private String keySecretHash;
 
     @Enumerated(EnumType.STRING)
     private EnvironmentType environmentType;
 
     @Column(nullable = false)
+    @Builder.Default
     private boolean enabled = true;
 
     private LocalDateTime lastUsedAt;
