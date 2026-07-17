@@ -30,6 +30,9 @@ public class ApiKey {
     @Column(nullable = false)
     private String keySecretHash;
 
+    @Column()
+    private String previousKeySecretHash;
+
     @Enumerated(EnumType.STRING)
     private EnvironmentType environmentType;
 

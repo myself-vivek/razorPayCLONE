@@ -3,7 +3,6 @@ package com.projectsByVivek.razorPayM.merchantService.controller;
 import com.projectsByVivek.razorPayM.merchantService.dto.request.CreateApiKeyRequest;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyCreateResponse;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyResponse;
-import com.projectsByVivek.razorPayM.merchantService.repository.ApiKeyRepository;
 import com.projectsByVivek.razorPayM.merchantService.service.ApiKeyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,5 +37,11 @@ public class ApiKeyController {
                                        @PathVariable UUID keyId){
         apiKeyService.revoke(merchantId,keyId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{keyId}/rotate")
+    public ResponseEntity<ApiKeyCreateResponse> rotateKey(@PathVariable UUID merchantId,
+                                                         @PathVariable UUID keyId){
+        return ResponseEntity.ok(apiKeyService.rotate(merchantId,keyId));
     }
 }

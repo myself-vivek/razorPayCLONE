@@ -18,4 +18,6 @@ public interface ApiKeyService {
     List<ApiKeyResponse> listByMerchant(UUID merchantId);
 
     void revoke(UUID merchantId, UUID keyId);
+
+    ApiKeyCreateResponse rotate(UUID merchantId, UUID keyId);
 }
