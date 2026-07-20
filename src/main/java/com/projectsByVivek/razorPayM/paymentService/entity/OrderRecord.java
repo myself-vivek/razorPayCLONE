@@ -30,12 +30,16 @@ public class OrderRecord {
     @Embedded
     private Money money;
 
+    @Column(length = 155)
+    private String receipt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus orderStatus;
 
     @Column(nullable = false)
-    private Integer attempts;
+    @Builder.Default
+    private Integer attempts = 0;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
