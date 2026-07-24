@@ -26,8 +26,8 @@ public class Payment {
     private UUID id;
 
     @ManyToOne
-    @JoinColumn(name = "orderId", nullable = false)
-    private OrderRecord orderRecord;
+    @JoinColumn(name = "order_id", nullable = false)
+    private OrderRecord order;
 
     @Column(name = "merchant_id", nullable = false)
     private UUID merchantId;

@@ -7,6 +7,7 @@ import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyCreateRe
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyResponse;
 import com.projectsByVivek.razorPayM.merchantService.entity.ApiKey;
 import com.projectsByVivek.razorPayM.merchantService.entity.Merchant;
+import com.projectsByVivek.razorPayM.merchantService.mapper.ApiKeyMapper;
 import com.projectsByVivek.razorPayM.merchantService.repository.ApiKeyRepository;
 import com.projectsByVivek.razorPayM.merchantService.repository.MerchantRepository;
 import com.projectsByVivek.razorPayM.merchantService.service.ApiKeyService;
@@ -27,6 +28,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
 
     private final MerchantRepository merchantRepository;
     private final ApiKeyRepository apiKeyRepository;
+    private final ApiKeyMapper apiKeyMapper;
 
     @Override
     @Transactional
@@ -54,15 +56,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
 
     @Override
     public List<ApiKeyResponse> listByMerchant(UUID merchantId) {
-        return apiKeyRepository.findByMerchant_Id(merchantId)
-                .stream().map(apiKey -> new ApiKeyResponse(
-                        apiKey.getId(),
-                        apiKey.getKeyId(),
-                        apiKey.getEnvironmentType(),
-                        apiKey.isEnabled(),
-                        apiKey.getLastUsedAt(),
-                        null
-                )).toList();
+        return apiKeyMapper.toResponseList(apiKeyRepository.findByMerchant_Id(merchantId));
     }
 
     @Override
@@ -83,6 +77,8 @@ public class ApiKeyServiceImpl implements ApiKeyService {
         ApiKey apiKey = apiKeyRepository.findById(keyId)
                 .filter(k-> k.getMerchant().getId().equals(merchantId))
                 .orElseThrow(()-> new ResourceNotFoundException("ApiKey",keyId));
+
+        if(!apiKey.isEnabled()) throw new RuntimeException("Cannot rotate a disable key");
 
         String newRawSecret = RandomizerUtil.randomBase64(40);
 

@@ -7,6 +7,7 @@ import com.projectsByVivek.razorPayM.merchantService.dto.request.MerchantSignupR
 import com.projectsByVivek.razorPayM.merchantService.dto.response.MerchantResponse;
 import com.projectsByVivek.razorPayM.merchantService.entity.AppUser;
 import com.projectsByVivek.razorPayM.merchantService.entity.Merchant;
+import com.projectsByVivek.razorPayM.merchantService.mapper.MerchantMapper;
 import com.projectsByVivek.razorPayM.merchantService.repository.AppUserRepository;
 import com.projectsByVivek.razorPayM.merchantService.repository.MerchantRepository;
 import com.projectsByVivek.razorPayM.merchantService.service.AuthService;
@@ -24,6 +25,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final MerchantRepository merchantRepository;
     private final AppUserRepository appUserRepository;
+    private final MerchantMapper merchantMapper;
 
     private boolean merchantExitsById(UUID id){
         return merchantRepository.existsById(id);
@@ -35,13 +37,10 @@ public class AuthServiceImpl implements AuthService {
         if(merchantRepository.existsByEmail(request.email())){
             throw new DuplicateResourceException("DUPLICATE_MERCHANT_EMAIL","Merchant with email already exist"+request.email());
         }
-        Merchant merchant = Merchant.builder()
-                .name(request.name())
-                .email(request.email())
-                .businessName(request.businessName())
-                .businessType(request.businessType())
-                .merchantStatus(MerchantStatus.PENDING_KYC)
-                .build();
+
+        Merchant merchant = merchantMapper.toEntityFromSignupRequest(request);
+        merchant.setMerchantStatus(MerchantStatus.PENDING_KYC);
+
         merchant = merchantRepository.save(merchant);
         AppUser appUser = AppUser.builder()
                 .merchant(merchant)
@@ -51,13 +50,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         appUserRepository.save(appUser);
 
-        return new MerchantResponse(
-                merchant.getId(),
-                merchant.getName(),
-                merchant.getEmail(),
-                merchant.getBusinessName(),
-                merchant.getBusinessType(),
-                merchant.getMerchantStatus()
-        );
+        return merchantMapper.toResponse(merchant);
     }
 }
