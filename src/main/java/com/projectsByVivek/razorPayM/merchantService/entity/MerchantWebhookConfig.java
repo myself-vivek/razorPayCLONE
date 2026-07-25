@@ -6,7 +6,9 @@ import lombok.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "merchant_webhook_config")
+@Table(name = "merchant_webhook_config", indexes = {
+        @Index(name = "idx_merchant_webhook_id", columnList = "merchant_id, enable")
+})
 @Getter
 @Setter
 @AllArgsConstructor
