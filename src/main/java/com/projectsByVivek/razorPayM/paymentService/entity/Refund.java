@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.paymentService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import com.projectsByVivek.razorPayM.common.entity.Money;
 import com.projectsByVivek.razorPayM.common.enums.RefundStatus;
 import jakarta.persistence.*;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Refund {
+public class Refund extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

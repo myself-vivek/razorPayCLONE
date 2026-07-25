@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.merchantService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import com.projectsByVivek.razorPayM.common.enums.EnvironmentType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,7 +17,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ApiKey {
+public class ApiKey extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

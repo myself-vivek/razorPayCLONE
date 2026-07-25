@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.paymentService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import com.projectsByVivek.razorPayM.common.entity.Money;
 import com.projectsByVivek.razorPayM.common.enums.PaymentMethod;
 import com.projectsByVivek.razorPayM.common.enums.PaymentStatus;
@@ -22,7 +23,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Payment {
+public class Payment extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

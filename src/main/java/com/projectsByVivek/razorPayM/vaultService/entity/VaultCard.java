@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.vaultService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.yaml.snakeyaml.events.Event;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class VaultCard {
+public class VaultCard extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

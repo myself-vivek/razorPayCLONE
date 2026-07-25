@@ -1,6 +1,7 @@
 package com.projectsByVivek.razorPayM.operationsService.entity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import com.projectsByVivek.razorPayM.common.enums.WebhookEventStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class WebHookEvent {
+public class WebHookEvent extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

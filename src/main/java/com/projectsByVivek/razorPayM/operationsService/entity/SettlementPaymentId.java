@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.operationsService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.AllArgsConstructor;

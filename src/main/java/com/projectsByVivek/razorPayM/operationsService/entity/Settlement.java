@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.operationsService.entity;
 
+import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
 import com.projectsByVivek.razorPayM.common.entity.Money;
 import com.projectsByVivek.razorPayM.common.enums.SettlementStatus;
 import jakarta.persistence.*;
@@ -15,7 +16,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class  Settlement {
+public class  Settlement extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
