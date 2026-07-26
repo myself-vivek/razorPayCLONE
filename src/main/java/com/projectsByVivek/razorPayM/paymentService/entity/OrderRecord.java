@@ -32,7 +32,7 @@ public class OrderRecord extends BaseEntity {
     private UUID merchantId;
 
     @Embedded
-    private Money money;
+    private Money amount;
 
     @Column(length = 155)
     private String receipt;

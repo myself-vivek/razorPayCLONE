@@ -49,7 +49,7 @@ public class OrderServiceImpl implements OrderService {
         }
         OrderRecord order = OrderRecord.builder()
                 .receipt(request.receipt())
-                .money(request.amount())
+                .amount(request.amount())
                 .notes(request.notes())
                 .merchantId(merchantId)
                 .orderStatus(OrderStatus.CREATED)
