@@ -55,6 +55,9 @@ public class Payment extends BaseEntity {
     @Column(length = 155)
     private String bankReference;
 
+    @Column(length = 155)
+    private String processorReference;
+
     @Column(length = 55)
     private String errorCode;
 

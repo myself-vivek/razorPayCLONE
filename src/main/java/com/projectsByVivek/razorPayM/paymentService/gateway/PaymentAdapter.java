@@ -1,7 +1,8 @@
 package com.projectsByVivek.razorPayM.paymentService.gateway;
 
 import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentRequest;
+import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentResult;
 
 public interface PaymentAdapter {
-    void initiate(PaymentRequest request);
+    PaymentResult initiate(PaymentRequest request);
 }

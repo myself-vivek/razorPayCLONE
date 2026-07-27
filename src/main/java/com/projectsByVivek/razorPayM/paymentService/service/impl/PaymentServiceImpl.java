@@ -10,6 +10,8 @@ import com.projectsByVivek.razorPayM.paymentService.entity.OrderRecord;
 import com.projectsByVivek.razorPayM.paymentService.entity.Payment;
 import com.projectsByVivek.razorPayM.paymentService.gateway.PaymentGatewayRouter;
 import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentRequest;
+import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentResult;
+import com.projectsByVivek.razorPayM.paymentService.mapper.PaymentMapper;
 import com.projectsByVivek.razorPayM.paymentService.repository.OrderRepository;
 import com.projectsByVivek.razorPayM.paymentService.repository.PaymentRepository;
 import com.projectsByVivek.razorPayM.paymentService.service.PaymentService;
@@ -28,6 +30,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentGatewayRouter paymentGatewayRouter;
+    private final PaymentMapper paymentMapper;
 
     @Override
     @Transactional
@@ -62,7 +65,21 @@ public class PaymentServiceImpl implements PaymentService {
                 request.method(),
                 request.methodDetails()
                 );
-        paymentGatewayRouter.initiate(paymentRequest);
-        return null;
+        PaymentResult result = paymentGatewayRouter.initiate(paymentRequest);
+
+        switch (result) {
+            case PaymentResult.Pending pending -> payment.setProcessorReference(pending.registrationRef());
+
+            case PaymentResult.Failed failure -> {
+
+                payment.setPaymentStatus(PaymentStatus.FAILED);
+                payment.setErrorCode(failure.errorCode());
+                payment.setErrorDescription(failure.errorDescription());
+            }
+        }
+        payment = paymentRepository.save(payment);
+        order = orderRepository.save(order);
+
+        return paymentMapper.toResponse(payment);
     }
 }
