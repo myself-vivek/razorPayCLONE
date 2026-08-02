@@ -1,6 +1,8 @@
 package com.projectsByVivek.razorPayM.paymentService.service.impl;
 
 import com.projectsByVivek.razorPayM.common.enums.OrderStatus;
+import com.projectsByVivek.razorPayM.common.enums.PaymentEvent;
+import com.projectsByVivek.razorPayM.common.enums.PaymentMethod;
 import com.projectsByVivek.razorPayM.common.enums.PaymentStatus;
 import com.projectsByVivek.razorPayM.common.exception.BusinessRuleViolationException;
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
@@ -15,11 +17,13 @@ import com.projectsByVivek.razorPayM.paymentService.mapper.PaymentMapper;
 import com.projectsByVivek.razorPayM.paymentService.repository.OrderRepository;
 import com.projectsByVivek.razorPayM.paymentService.repository.PaymentRepository;
 import com.projectsByVivek.razorPayM.paymentService.service.PaymentService;
+import com.projectsByVivek.razorPayM.paymentService.stateMachine.PaymentTransitionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -31,6 +35,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
+    private final PaymentTransitionService paymentTransitionService;
+
 
     @Override
     @Transactional
@@ -72,7 +78,7 @@ public class PaymentServiceImpl implements PaymentService {
 
             case PaymentResult.Failed failure -> {
 
-                payment.setPaymentStatus(PaymentStatus.FAILED);
+                paymentTransitionService.apply(payment, PaymentEvent.AUTHORIZE_FAILURE);
                 payment.setErrorCode(failure.errorCode());
                 payment.setErrorDescription(failure.errorDescription());
             }
@@ -83,6 +89,32 @@ public class PaymentServiceImpl implements PaymentService {
         payment = paymentRepository.save(payment);
         order = orderRepository.save(order);
 
+        return paymentMapper.toResponse(payment);
+    }
+
+    @Override
+    public PaymentResponse capture(UUID merchantId, UUID paymentId) {
+        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId,merchantId)
+                .orElseThrow(()->new ResourceNotFoundException("Payment",paymentId));
+
+        paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_REQUEST);
+
+        PaymentResult paymentResult = paymentGatewayRouter.capture(payment.getPaymentMethod(),paymentId);
+
+        if(paymentResult instanceof PaymentResult.Success success){
+
+            paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_SUCCESS);
+            payment.setCaptureAt(LocalDateTime.now());
+            log.info("Payment capture, paymentId: {}",paymentId);
+
+        } else if (paymentResult instanceof PaymentResult.Failed failed) {   // TODO: optimise this
+            paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_FAILURE);
+            payment.setErrorCode(failed.errorCode());
+            payment.setErrorDescription(failed.errorDescription());
+            log.warn("Payment capture failed, paymentId: {}",paymentId);
+        }
+
+        payment = paymentRepository.save(payment);
         return paymentMapper.toResponse(payment);
     }
 }
