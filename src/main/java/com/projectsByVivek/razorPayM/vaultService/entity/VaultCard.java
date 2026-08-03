@@ -1,6 +1,7 @@
 package com.projectsByVivek.razorPayM.vaultService.entity;
 
 import com.projectsByVivek.razorPayM.common.entity.BaseEntity;
+import com.projectsByVivek.razorPayM.common.enums.CardBrand;
 import jakarta.persistence.*;
 import lombok.*;
 import org.yaml.snakeyaml.events.Event;
@@ -33,7 +34,8 @@ public class VaultCard extends BaseEntity {
     private byte[] encryptedDek;
 
     @Column(nullable = false)
-    private String brand;
+    @Enumerated(EnumType.STRING)
+    private CardBrand brand;
 
     @Column(nullable = false)
     private String expiryMonth;

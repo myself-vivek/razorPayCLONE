@@ -7,8 +7,11 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+
+vault:
+  master-key: pCyiL0xogDghscu4CdLwpoDG76gQpLpIIMlOSL/pRWU=
