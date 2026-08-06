@@ -14,4 +14,4 @@ spring:
         format_sql: true
 
 vault:
-  master-key: pCyiL0xogDghscu4CdLwpoDG76gQpLpIIMlOSL/pRWU=
+  master-key: ${MASTER_KEY}

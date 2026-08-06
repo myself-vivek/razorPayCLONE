@@ -1,7 +1,13 @@
 package com.projectsByVivek.razorPayM.vaultService.service.impl;
 
+import com.projectsByVivek.razorPayM.common.entity.Money;
 import com.projectsByVivek.razorPayM.common.enums.CardBrand;
+import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
 import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
+import com.projectsByVivek.razorPayM.paymentService.processor.PaymentProcessor;
+import com.projectsByVivek.razorPayM.paymentService.processor.PaymentProcessorRouter;
+import com.projectsByVivek.razorPayM.paymentService.processor.dto.PaymentProcesserResponse;
+import com.projectsByVivek.razorPayM.paymentService.processor.dto.PaymentProcessorRequest;
 import com.projectsByVivek.razorPayM.vaultService.config.VaultEncryptionConfig;
 import com.projectsByVivek.razorPayM.vaultService.dto.request.TokenizeRequest;
 import com.projectsByVivek.razorPayM.vaultService.dto.response.TokenizeResponse;
@@ -17,6 +23,8 @@ import org.springframework.security.crypto.keygen.KeyGenerators;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -27,6 +35,8 @@ public class VaultServiceImpl implements VaultService {
     private final VaultCardRepository vaultCardRepository;
     private final CardTokenRepository cardTokenRepository;
     private final BytesEncryptor dekEncryptor;
+    private final PaymentProcessorRouter paymentProcessorRouter;
+
 
     @Override
     @Transactional
@@ -41,7 +51,7 @@ public class VaultServiceImpl implements VaultService {
         byte [] encryptedPan = VaultEncryptionConfig.panEncryptor(dek).encrypt(request.pan().getBytes(StandardCharsets.UTF_8));
         byte [] encryptedDek = dekEncryptor.encrypt(dek);
 
-        VaultCard vaultCard = VaultCard.builder()
+        VaultCard vaultCard = vaultCardRepository.save(VaultCard.builder()
                 .brand(cardBrand)
                 .expiryYear(String.valueOf(request.expiryYear()))
                 .expiryMonth(String.valueOf(request.expiryMonth()))
@@ -50,7 +60,7 @@ public class VaultServiceImpl implements VaultService {
                 .encryptedDek(encryptedDek)
                 .encryptedPan(encryptedPan)
                 .cardHolderName(request.cardHolderName())
-                .build();
+                .build());
 
         String token = "tok_"+ RandomizerUtil.randomBase64(32);
 
@@ -64,6 +74,40 @@ public class VaultServiceImpl implements VaultService {
 
 
         return new TokenizeResponse(token,lastFour,cardBrand, request.expiryMonth(), request.expiryYear());
+    }
+
+    @Override
+    public PaymentProcesserResponse charge(UUID paymentId, String token, Money amount, Map<String, Object> methodDetails) {
+        CardToken cardToken = cardTokenRepository.findByTokenAndRevokedAtNull(token)
+                .orElseThrow(()->new ResourceNotFoundException("Card token not found",token));
+
+        VaultCard vaultCard = cardToken.getVaultCard();
+        byte [] panBytes = null;
+
+        try {
+            byte[] dek = dekEncryptor.decrypt(vaultCard.getEncryptedDek());
+
+            panBytes = VaultEncryptionConfig.panEncryptor(dek).decrypt(vaultCard.getEncryptedPan());
+
+            String pan = new String(panBytes, StandardCharsets.UTF_8);
+
+            String expiry = vaultCard.getExpiryMonth() + "/" + vaultCard.getExpiryYear();
+
+            PaymentProcessorRequest paymentProcessorRequest =
+                    PaymentProcessorRequest.card(paymentId, pan, expiry, amount, methodDetails);
+
+            log.info("Vault charge registered with token: {}**********", token.substring(0, 4));
+
+
+
+            return paymentProcessorRouter.charge(paymentProcessorRequest);
+
+        } catch (Exception e){
+            log.warn("Vault charge fail token: {}",token.substring(0,4));
+            return new PaymentProcesserResponse.failed("VAULT_CHARGE_FAIL", e.getMessage());
+        } finally {
+            if (panBytes != null ) Arrays.fill(panBytes, (byte) 0);
+        }
     }
 
     private CardBrand detectBrand(String pan) {
