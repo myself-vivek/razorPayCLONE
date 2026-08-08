@@ -2,7 +2,6 @@ package com.projectsByVivek.razorPayM.paymentService.service.impl;
 
 import com.projectsByVivek.razorPayM.common.enums.OrderStatus;
 import com.projectsByVivek.razorPayM.common.enums.PaymentEvent;
-import com.projectsByVivek.razorPayM.common.enums.PaymentMethod;
 import com.projectsByVivek.razorPayM.common.enums.PaymentStatus;
 import com.projectsByVivek.razorPayM.common.exception.BusinessRuleViolationException;
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
@@ -71,6 +70,7 @@ public class PaymentServiceImpl implements PaymentService {
                 request.method(),
                 request.methodDetails()
                 );
+        paymentTransitionService.apply(payment,PaymentEvent.AUTHORIZE_ATTEMPT);
         PaymentResult result = paymentGatewayRouter.initiate(paymentRequest);
 
         switch (result) {
@@ -116,6 +116,53 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         payment = paymentRepository.save(payment);
+
+        // TODO: need to send Kafka outbox pattern
         return paymentMapper.toResponse(payment);
+    }
+
+    @Override
+    @Transactional
+    public void resolveAuthorization
+            (UUID id, boolean approve, String bankRef, String errorCode, String errorDescription) {
+        Payment payment = paymentRepository.findById(id).orElseThrow(
+                ()-> new ResourceNotFoundException("Payment",id));
+
+        if (payment.getPaymentStatus() != PaymentStatus.AUTHORIZING){
+            log.warn("Payment is not in AUTHORIZING state, " +
+                    "paymentId: {} PaymentStatus: {}",id,payment.getPaymentStatus());
+            return;
+        }
+        OrderRecord orderRecord = payment.getOrder();
+
+        if(approve){
+            paymentTransitionService.apply(payment,PaymentEvent.AUTHORIZE_SUCCESS);
+            payment.setBankReference(bankRef);
+            payment.setAuthorizedAt(LocalDateTime.now());
+
+            // Auto capture
+            paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_REQUEST);
+            PaymentResult captureResult = paymentGatewayRouter.capture(payment.getPaymentMethod(),id);
+
+            if(captureResult instanceof PaymentResult.Success success){
+                paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_SUCCESS);
+                payment.setCaptureAt(LocalDateTime.now());
+                orderRecord.setOrderStatus(OrderStatus.PAID);
+
+            } else if(captureResult instanceof PaymentResult.Failed failed) {
+                paymentTransitionService.apply(payment, PaymentEvent.CAPTURE_FAILURE);
+                payment.setErrorCode(failed.errorCode());
+                payment.setErrorDescription(failed.errorDescription());
+            }
+
+        } else {
+            paymentTransitionService.apply(payment, PaymentEvent.AUTHORIZE_FAILURE);
+            payment.setErrorCode(errorCode);
+            payment.setErrorDescription(errorDescription);
+        }
+        paymentRepository.save(payment);
+        orderRepository.save(orderRecord);
+
+        // TODO: need to send Kafka outbox pattern
     }
 }
