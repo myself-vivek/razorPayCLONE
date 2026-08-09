@@ -55,7 +55,7 @@ public class BankCallbackSimulator {
             case TIMEOUT -> {
                 log.debug("BankCallback simulator: Payment Timeout");
             }
-            case NORMAL -> resolve(payment,shouldApprove(payment,methodSimulatorConfig));
+            case NORMAL, SLOW -> resolve(payment,shouldApprove(payment,methodSimulatorConfig));
         }
     }
     private void resolve(Payment payment, boolean approve){
@@ -85,6 +85,6 @@ public class BankCallbackSimulator {
         if(simulatorConfig.getChaosMode() == ChaosMode.SLOW){
             delaySeconds *= 2;
         }
-        return payment.getCaptureAt().plusSeconds(delaySeconds);
+        return payment.getCreatedAt().plusSeconds(delaySeconds);
     }
 }

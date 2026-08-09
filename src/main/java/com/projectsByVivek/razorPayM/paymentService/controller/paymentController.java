@@ -18,7 +18,7 @@ public class paymentController {
 
     private final PaymentService paymentService;
 
-    UUID dummyMerchantId =UUID.fromString("770ab1be-71a7-4834-80d7-e05300309873"); // TODO
+    UUID dummyMerchantId = UUID.fromString("d24ddf82-9550-493b-9172-a94b77cf0f75"); // TODO
 
     @PostMapping
     public ResponseEntity<PaymentResponse> initiate(@Valid @RequestBody PaymentInitRequest request){

@@ -58,6 +58,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .amount(order.getAmount())
                 .paymentStatus(PaymentStatus.CREATED)
                 .paymentMethod(request.method())
+                .idempotencyKey(UUID.randomUUID().toString())
                 .methodDetails(request.methodDetails())
                 .build();
         payment = paymentRepository.save(payment);

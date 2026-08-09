@@ -20,4 +20,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ErrorResponse.of(errorCode,exception.getMessage()));
     }
+    @ExceptionHandler(BusinessRuleViolationException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessViolation(BusinessRuleViolationException exception){
+        String errorCode = exception.getErrorCode();
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of(errorCode,exception.getMessage()));
+    }
 }

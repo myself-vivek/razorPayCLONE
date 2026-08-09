@@ -4,7 +4,11 @@ import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
 import com.projectsByVivek.razorPayM.paymentService.processor.PaymentProcessor;
 import com.projectsByVivek.razorPayM.paymentService.processor.dto.PaymentProcesserResponse;
 import com.projectsByVivek.razorPayM.paymentService.processor.dto.PaymentProcessorRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
+@Component
+@Slf4j
 public class NetBankingPaymentProcessor implements PaymentProcessor {
     @Override
     public PaymentProcesserResponse charge(PaymentProcessorRequest request) {
