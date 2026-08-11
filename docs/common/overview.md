@@ -7,7 +7,9 @@ Instead of duplicating code in different services, common functionality is centr
 here to improve maintainability, consistency, and code reuse.
 
 ### This package contains:
-- [Entities](entities.md)
+
+* [Annotations](annotations/ValidCardExpiry.md)
+* [Entities](entities.md)
 * [Enums](enums/overview.md)
 * Custom Exceptions
 * Utility classes

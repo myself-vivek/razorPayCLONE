@@ -5,7 +5,7 @@ import com.projectsByVivek.razorPayM.common.enums.MerchantStatus;
 
 import java.util.UUID;
 
-public record MerchantResponse (
+public record MerchantSignupResponse(
         UUID id,
         String name,
         String email,

@@ -1,9 +1,13 @@
 package com.projectsByVivek.razorPayM.common.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,5 +29,14 @@ public class GlobalExceptionHandler {
         String errorCode = exception.getErrorCode();
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ErrorResponse.of(errorCode,exception.getMessage()));
+    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException exception,
+                                                          HttpServletRequest request){
+        List<ErrorResponse.FieldErrors> fieldErrors = exception.getBindingResult().getFieldErrors().stream()
+                .map(fe-> new ErrorResponse.FieldErrors(fe.getField(),fe.getDefaultMessage()))
+                .toList();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of("VALIDATION_FAILED","Request Validation failed"));
     }
 }
