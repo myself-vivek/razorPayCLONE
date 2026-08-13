@@ -41,4 +41,12 @@ public class JwtUtil {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
+    public String extractRole(Claims claims){
+        return claims.get("roles",String.class);
+    }
+
+    public String extractMerchantId(Claims claims){
+        return claims.get("merchant_id",String.class);
+    }
 }
