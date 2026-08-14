@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.paymentService.controller;
 
+import com.projectsByVivek.razorPayM.merchantService.security.MerchantContext;
 import com.projectsByVivek.razorPayM.paymentService.dto.request.CreateOrderRequest;
 import com.projectsByVivek.razorPayM.paymentService.dto.response.OrderResponse;
 import com.projectsByVivek.razorPayM.paymentService.service.OrderService;
@@ -19,14 +20,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderController {
 
-    UUID dummyMerchantId =UUID.fromString("d24ddf82-9550-493b-9172-a94b77cf0f75"); // TODO
+    private final MerchantContext merchantContext;
+
+
 
     private final OrderService orderService;
 
     @PostMapping
     public ResponseEntity<OrderResponse> create(@RequestBody @Valid CreateOrderRequest request){
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.create(dummyMerchantId,request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.create(merchantContext.getMerchantId(),request));
 
     }
 }
