@@ -81,10 +81,8 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         if(passwordEncoder.matches(rawSecret,apiKey.getKeySecretHash())){
             return true;
         }
-        boolean isInGracePeriod =  apiKey.getGracePeriodExpiresAt() != null &&
-                LocalDateTime.now().isBefore(apiKey.getGracePeriodExpiresAt());
 
-        return isInGracePeriod && apiKey.getPreviousKeySecretHash() != null
+        return apiKey.isInGracePeriod() && apiKey.getPreviousKeySecretHash() != null
                 && passwordEncoder.matches(rawSecret, apiKey.getPreviousKeySecretHash());
     }
 
