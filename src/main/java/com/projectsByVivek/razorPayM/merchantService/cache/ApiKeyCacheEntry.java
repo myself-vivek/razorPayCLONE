@@ -6,12 +6,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record ApiKeyCacheEntry (
-        String KeyId,
-        String KeySecretHash,
+        String keyId,
+        String keySecretHash,
         String previousKeySecretHash,
         LocalDateTime gracePeriodExpiresAt,
         UUID merchantId,
-        EnvironmentType environment,
+        EnvironmentType environmentType,
         boolean enabled
 ){
     public boolean isInGracePeriod(){

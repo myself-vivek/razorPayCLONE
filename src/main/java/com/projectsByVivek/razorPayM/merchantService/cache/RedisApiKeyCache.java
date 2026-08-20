@@ -26,12 +26,18 @@ public class RedisApiKeyCache implements ApiKeyCache{
         try{
             String json = stringRedisTemplate.opsForValue().get(PREFIX+keyId);
 
+            String redisKey = PREFIX + keyId;
+            log.info("Redis GET: {}", redisKey); // debug
+
             if(json == null){
+                log.info("Redis CACHE MISS: {}", keyId);
                 return Optional.empty();
             }
+            log.info("Redis CACHE HIT: {}", keyId);
+
             return Optional.of(objectMapper.readValue(json,ApiKeyCacheEntry.class));
         } catch (Exception e){
-            log.warn("ApiKey cache read filed, keyId {}",keyId);
+            log.warn("ApiKey cache read failed, keyId {}", keyId, e);
             return Optional.empty();
         }
     }
@@ -41,7 +47,7 @@ public class RedisApiKeyCache implements ApiKeyCache{
         try{
             stringRedisTemplate.opsForValue().set(PREFIX+keyId, objectMapper.writeValueAsString(entry),TTL);
         } catch (Exception e){
-            log.warn("ApiKey cache put filed, keyId {}",keyId);
+            log.warn("ApiKey cache put failed, keyId {}", keyId, e);
         }
     }
 

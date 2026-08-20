@@ -1,6 +1,9 @@
 package com.projectsByVivek.razorPayM.merchantService.security;
 
+import com.projectsByVivek.razorPayM.merchantService.cache.ApiKeyCache;
+import com.projectsByVivek.razorPayM.merchantService.cache.ApiKeyCacheEntry;
 import com.projectsByVivek.razorPayM.merchantService.entity.ApiKey;
+import com.projectsByVivek.razorPayM.merchantService.mapper.ApiKeyMapper;
 import com.projectsByVivek.razorPayM.merchantService.repository.ApiKeyRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -32,6 +35,8 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final MerchantContext merchantContext;
     private final HandlerExceptionResolver handlerExceptionResolver;
+    private final ApiKeyCache apiKeyCache;
+    private final ApiKeyMapper apiKeyMapper;
 
     private static final String BASIC_PREFIX = "Basic ";
 
@@ -56,9 +61,9 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             String keyId = credential[0];
             String rawSecret = credential[1];
 
-            ApiKey apiKey = apiKeyRepository.findByKeyId(keyId).orElseThrow(()-> new BadRequestException("Invalid or missing API Key"));
+            ApiKeyCacheEntry apiKeyCacheEntry = apiKeyCache.get(keyId).orElseGet(()-> loadAndCache(keyId));
 
-            if(!apiKey.isEnabled() || !secretMatches(rawSecret,apiKey)){
+            if(apiKeyCacheEntry == null || !apiKeyCacheEntry.enabled() || !secretMatches(rawSecret,apiKeyCacheEntry)){
                 throw new BadRequestException("Invalid or Missing API Key");
             }
 
@@ -67,23 +72,38 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
                     List.of(new SimpleGrantedAuthority("API_KEY_ROLE"))
             );
             SecurityContextHolder.getContext().setAuthentication(auth);
-            merchantContext.setMerchantId(apiKey.getMerchant().getId());
-            merchantContext.setKeyId(apiKey.getKeyId());
+            merchantContext.setMerchantId(apiKeyCacheEntry.merchantId());
+            merchantContext.setKeyId(apiKeyCacheEntry.keyId());
 
             filterChain.doFilter(request,response);
 
         } catch (Exception e){
+            log.error("API KEY FILTER FAILED", e);
             handlerExceptionResolver.resolveException(request,response,null,e);
         }
     }
 
-    private boolean secretMatches(String rawSecret, ApiKey apiKey){
-        if(passwordEncoder.matches(rawSecret,apiKey.getKeySecretHash())){
+    private ApiKeyCacheEntry loadAndCache(String keyId){
+
+        ApiKey apiKey = apiKeyRepository.findByKeyId(keyId).orElse(null);
+
+        if(apiKey == null) return null;
+
+        ApiKeyCacheEntry apiKeyCacheEntry = apiKeyMapper.toCacheEntry(apiKey);
+
+
+        apiKeyCache.put(keyId,apiKeyCacheEntry);
+
+        return apiKeyCacheEntry;
+    }
+
+    private boolean secretMatches(String rawSecret, ApiKeyCacheEntry apiKey){
+        if(passwordEncoder.matches(rawSecret,apiKey.keySecretHash())){
             return true;
         }
 
-        return apiKey.isInGracePeriod() && apiKey.getPreviousKeySecretHash() != null
-                && passwordEncoder.matches(rawSecret, apiKey.getPreviousKeySecretHash());
+        return apiKey.isInGracePeriod() && apiKey.previousKeySecretHash() != null
+                && passwordEncoder.matches(rawSecret, apiKey.previousKeySecretHash());
     }
 
     private String[] decode(String header){

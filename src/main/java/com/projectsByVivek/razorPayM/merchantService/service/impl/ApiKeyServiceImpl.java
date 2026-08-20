@@ -2,6 +2,7 @@ package com.projectsByVivek.razorPayM.merchantService.service.impl;
 
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
 import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
+import com.projectsByVivek.razorPayM.merchantService.cache.ApiKeyCache;
 import com.projectsByVivek.razorPayM.merchantService.dto.request.CreateApiKeyRequest;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyCreateResponse;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.ApiKeyResponse;
@@ -31,6 +32,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
     private final ApiKeyRepository apiKeyRepository;
     private final ApiKeyMapper apiKeyMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ApiKeyCache apiKeyCache;
 
     @Override
     @Transactional
@@ -69,7 +71,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
                 .orElseThrow(()-> new ResourceNotFoundException("ApiKey",keyId));
 
         apiKey.setEnabled(false);
-
+        apiKeyCache.evict(apiKey.getKeyId());
 
     }
 
@@ -88,6 +90,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
         apiKey.setKeySecretHash(passwordEncoder.encode(newRawSecret));
         apiKey.setRotatedAt(LocalDateTime.now());
         apiKey.setGracePeriodExpiresAt(LocalDateTime.now().plusHours(24));
+        apiKeyCache.evict(apiKey.getKeyId());
 
         return new ApiKeyCreateResponse(apiKey.getId(), apiKey.getKeyId(), newRawSecret, apiKey.getEnvironmentType());
     }
