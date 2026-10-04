@@ -1,5 +1,8 @@
 package com.projectsByVivek.razorPayM.merchantService.security;
 
+import com.projectsByVivek.razorPayM.common.exception.RateLimitException;
+import com.projectsByVivek.razorPayM.common.ratelimit.RateLimitResult;
+import com.projectsByVivek.razorPayM.common.ratelimit.RateLimiter;
 import com.projectsByVivek.razorPayM.merchantService.cache.ApiKeyCache;
 import com.projectsByVivek.razorPayM.merchantService.cache.ApiKeyCacheEntry;
 import com.projectsByVivek.razorPayM.merchantService.entity.ApiKey;
@@ -12,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -37,8 +41,12 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private final HandlerExceptionResolver handlerExceptionResolver;
     private final ApiKeyCache apiKeyCache;
     private final ApiKeyMapper apiKeyMapper;
+    private final RateLimiter rateLimiter;
 
     private static final String BASIC_PREFIX = "Basic ";
+
+    @Value("${app.rate-limit.use-case.api-key.requests-per-minute}")
+    private Integer requestPerMinutes;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -67,6 +75,15 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
                 throw new BadRequestException("Invalid or Missing API Key");
             }
 
+            RateLimitResult rateLimitResult = rateLimiter.check("apikey:"+keyId,requestPerMinutes,60);
+
+            if(!rateLimitResult.isAllowed()){
+                log.warn("too many request keyId = {}",keyId);
+                throw new RateLimitException("Too many request ", rateLimitResult.retryAfterSeconds());
+            }
+
+            response.setHeader("X-RateLimit-Limit",String.valueOf(requestPerMinutes));
+            response.setHeader("X-RateLimit-Remaining",String.valueOf(rateLimitResult.remaining()));
             var auth = new UsernamePasswordAuthenticationToken(keyId,null,
 
                     List.of(new SimpleGrantedAuthority("API_KEY_ROLE"))
