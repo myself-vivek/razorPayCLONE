@@ -28,7 +28,7 @@ public class AuditorAwareImpl implements AuditorAware<String> {
                return Optional.of("merchant_id: "+merchantContext.getMerchantId());
            }
        } catch (Exception e){
-
+           return Optional.of("SYSTEM");
        }
 
         return Optional.of("SYSTEM");
