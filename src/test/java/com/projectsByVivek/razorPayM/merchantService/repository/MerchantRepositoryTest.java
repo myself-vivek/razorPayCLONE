@@ -11,7 +11,6 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.TestInfo;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Import(TestContainerConfig.class)
@@ -21,11 +20,6 @@ class MerchantRepositoryTest {
 
     @MockitoBean
     private MerchantContext merchantContext;
-
-    @BeforeAll
-    static void beforeAll() {
-        log.info("---------- Merchant SERVICE UNIT TESTS START ----------");
-    }
 
     static {
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
