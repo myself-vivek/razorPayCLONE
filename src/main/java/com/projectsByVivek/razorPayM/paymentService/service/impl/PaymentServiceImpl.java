@@ -20,6 +20,7 @@ import com.projectsByVivek.razorPayM.paymentService.stateMachine.PaymentTransiti
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -41,8 +42,12 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentResponse initiate(UUID merchantId, PaymentInitRequest request) {
 
-        OrderRecord order = orderRepository.findByIdAndMerchantId(request.orderId(),merchantId)
+//        OrderRecord order = orderRepository.findByIdAndMerchantId(request.orderId(),merchantId)
+//                .orElseThrow(()-> new ResourceNotFoundException("Order",request.orderId()));
+
+        OrderRecord order = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(),merchantId)
                 .orElseThrow(()-> new ResourceNotFoundException("Order",request.orderId()));
+
 
         if(order.getOrderStatus() != OrderStatus.CREATED && order.getOrderStatus() != OrderStatus.ATTEMPTED){
             throw new BusinessRuleViolationException("ORDER_NOT_PAYABLE",
@@ -95,8 +100,12 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public PaymentResponse capture(UUID merchantId, UUID paymentId) {
-        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId,merchantId)
+//        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId,merchantId)
+//                .orElseThrow(()->new ResourceNotFoundException("Payment",paymentId));
+
+        Payment payment = paymentRepository.findByIdAndMerchantIdForUpdate(paymentId,merchantId)
                 .orElseThrow(()->new ResourceNotFoundException("Payment",paymentId));
 
         paymentTransitionService.apply(payment,PaymentEvent.CAPTURE_REQUEST);
@@ -126,7 +135,10 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public void resolveAuthorization
             (UUID id, boolean approve, String bankRef, String errorCode, String errorDescription) {
-        Payment payment = paymentRepository.findById(id).orElseThrow(
+//        Payment payment = paymentRepository.findById(id).orElseThrow(
+//                ()-> new ResourceNotFoundException("Payment",id));
+
+        Payment payment = paymentRepository.findByIdForUpdate(id).orElseThrow(
                 ()-> new ResourceNotFoundException("Payment",id));
 
         if (payment.getPaymentStatus() != PaymentStatus.AUTHORIZING){
