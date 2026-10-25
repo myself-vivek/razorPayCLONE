@@ -4,6 +4,7 @@ import com.projectsByVivek.razorPayM.common.enums.OrderStatus;
 import com.projectsByVivek.razorPayM.common.exception.BusinessRuleViolationException;
 import com.projectsByVivek.razorPayM.common.exception.DuplicateResourceException;
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
+import com.projectsByVivek.razorPayM.merchantService.service.CustomerService;
 import com.projectsByVivek.razorPayM.paymentService.dto.request.CreateOrderRequest;
 import com.projectsByVivek.razorPayM.paymentService.dto.response.OrderResponse;
 import com.projectsByVivek.razorPayM.paymentService.dto.response.PaymentResponse;
@@ -38,6 +39,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final OrderMapper orderMapper;
+    private final CustomerService customerService;
 
     @Override
     @Transactional
@@ -47,11 +49,23 @@ public class OrderServiceImpl implements OrderService {
             throw new DuplicateResourceException(
                     "ORDER_RECEIPT_DUPLICATE","Order with receipt already exits "+request.receipt());
         }
+
+        UUID customerId = null;
+        if(request.customer() != null){
+            customerId = customerService.findOrCreate(
+                    merchantId,
+                    request.customer().email(),
+                    request.customer().name(),
+                    request.customer().phone()
+            );
+        }
+
         OrderRecord order = OrderRecord.builder()
                 .receipt(request.receipt())
                 .amount(request.amount())
                 .notes(request.notes())
                 .merchantId(merchantId)
+                .customerId(customerId)
                 .orderStatus(OrderStatus.CREATED)
                 .expireAt(request.expiresAt() != null ?
                         request.expiresAt() : LocalDateTime.now().plusMinutes(defaultOrderExpiryMinutes))

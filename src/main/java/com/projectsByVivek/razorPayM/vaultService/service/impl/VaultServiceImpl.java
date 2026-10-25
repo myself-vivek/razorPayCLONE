@@ -68,8 +68,8 @@ public class VaultServiceImpl implements VaultService {
         cardTokenRepository.save(CardToken.builder()
                         .vaultCard(vaultCard)
                         .token(token)
-                        .customerId(request.customerId())
-                        .merchantId(merchantId)
+                        .customer(request.customerId())
+                        .merchant(merchantId)
                 .build());
 
 
