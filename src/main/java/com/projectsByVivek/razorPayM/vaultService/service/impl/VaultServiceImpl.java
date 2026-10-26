@@ -77,6 +77,7 @@ public class VaultServiceImpl implements VaultService {
     }
 
     @Override
+    @Transactional
     public PaymentProcesserResponse charge(UUID paymentId, String token, Money amount, Map<String, Object> methodDetails) {
         CardToken cardToken = cardTokenRepository.findByTokenAndRevokedAtNull(token)
                 .orElseThrow(()->new ResourceNotFoundException("Card token not found",token));

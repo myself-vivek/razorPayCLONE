@@ -14,7 +14,7 @@ public record TokenizeRequest (
         String pan,
 
         @NotBlank(message = "CVV required")
-        @Pattern(regexp = "^[0-9][3,4]$", message = "Invalid CVV")
+        @Pattern(regexp = "^[0-9]{3,4}$", message = "Invalid CVV")
         String cvv,
 
         @NotNull(message = "Expiry month needed")

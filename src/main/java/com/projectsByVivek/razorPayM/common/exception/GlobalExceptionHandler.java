@@ -39,7 +39,7 @@ public class GlobalExceptionHandler {
                 .map(fe-> new ErrorResponse.FieldErrors(fe.getField(),fe.getDefaultMessage()))
                 .toList();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of("VALIDATION_FAILED","Request Validation failed"));
+                .body(ErrorResponse.of("VALIDATION_FAILED","Request Validation failed", fieldErrors));
     }
     @ExceptionHandler(RateLimitException.class)
     public ResponseEntity<ErrorResponse> handleRateLimit(RateLimitException exception){
