@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.paymentService.service.impl;
 
+import com.projectsByVivek.razorPayM.common.enums.EventAggregateType;
 import com.projectsByVivek.razorPayM.common.enums.OrderStatus;
 import com.projectsByVivek.razorPayM.common.enums.PaymentEvent;
 import com.projectsByVivek.razorPayM.common.enums.PaymentStatus;
@@ -13,6 +14,7 @@ import com.projectsByVivek.razorPayM.paymentService.gateway.PaymentGatewayRouter
 import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentRequest;
 import com.projectsByVivek.razorPayM.paymentService.gateway.dto.PaymentResult;
 import com.projectsByVivek.razorPayM.paymentService.mapper.PaymentMapper;
+import com.projectsByVivek.razorPayM.paymentService.outbox.EventPublisher;
 import com.projectsByVivek.razorPayM.paymentService.repository.OrderRepository;
 import com.projectsByVivek.razorPayM.paymentService.repository.PaymentRepository;
 import com.projectsByVivek.razorPayM.paymentService.service.PaymentService;
@@ -24,6 +26,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -36,6 +39,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
+    private final EventPublisher eventPublisher;
 
 
     @Override
@@ -96,6 +100,17 @@ public class PaymentServiceImpl implements PaymentService {
         payment = paymentRepository.save(payment);
         order = orderRepository.save(order);
 
+        eventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_CREATED",
+                Map.of( "orderId", order.getId().toString(),
+                        "paymentId", payment.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "paymentStatus", payment.getPaymentStatus().name(),
+                        "amountUnits", order.getAmount().getAmountUnits(),
+                        "amountCurrent", order.getAmount().getCurrency(),
+                        "paymentMethod", payment.getPaymentMethod()
+                )
+        );
+
         return paymentMapper.toResponse(payment);
     }
 
@@ -127,7 +142,18 @@ public class PaymentServiceImpl implements PaymentService {
 
         payment = paymentRepository.save(payment);
 
-        // TODO: need to send Kafka outbox pattern
+
+        eventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_STATUS_CHANGED",
+                Map.of( "orderId", payment.getOrder().getId().toString(),
+                        "paymentId", payment.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "paymentStatus", payment.getPaymentStatus().name(),
+                        "amountUnits", payment.getAmount().getAmountUnits(),
+                        "amountCurrent", payment.getAmount().getCurrency(),
+                        "paymentMethod", payment.getPaymentMethod()
+                )
+        );
+
         return paymentMapper.toResponse(payment);
     }
 
@@ -176,6 +202,17 @@ public class PaymentServiceImpl implements PaymentService {
         paymentRepository.save(payment);
         orderRepository.save(orderRecord);
 
-        // TODO: need to send Kafka outbox pattern
+
+
+        eventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_STATUS_CHANGED",
+                Map.of( "orderId", payment.getOrder().getId().toString(),
+                        "paymentId", payment.getId().toString(),
+                        "merchantId", payment.getMerchantId().toString(),
+                        "paymentStatus", payment.getPaymentStatus().name(),
+                        "amountUnits", payment.getAmount().getAmountUnits(),
+                        "amountCurrent", payment.getAmount().getCurrency(),
+                        "paymentMethod", payment.getPaymentMethod()
+                )
+        );
     }
 }

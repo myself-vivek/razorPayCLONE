@@ -1,5 +1,6 @@
 package com.projectsByVivek.razorPayM.paymentService.service.impl;
 
+import com.projectsByVivek.razorPayM.common.enums.EventAggregateType;
 import com.projectsByVivek.razorPayM.common.enums.OrderStatus;
 import com.projectsByVivek.razorPayM.common.exception.BusinessRuleViolationException;
 import com.projectsByVivek.razorPayM.common.exception.DuplicateResourceException;
@@ -12,7 +13,9 @@ import com.projectsByVivek.razorPayM.paymentService.entity.OrderRecord;
 import com.projectsByVivek.razorPayM.paymentService.entity.Payment;
 import com.projectsByVivek.razorPayM.paymentService.mapper.OrderMapper;
 import com.projectsByVivek.razorPayM.paymentService.mapper.PaymentMapper;
+import com.projectsByVivek.razorPayM.paymentService.outbox.EventPublisher;
 import com.projectsByVivek.razorPayM.paymentService.repository.OrderRepository;
+import com.projectsByVivek.razorPayM.paymentService.repository.OutboxEventRepository;
 import com.projectsByVivek.razorPayM.paymentService.repository.PaymentRepository;
 import com.projectsByVivek.razorPayM.paymentService.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +43,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentMapper paymentMapper;
     private final OrderMapper orderMapper;
     private final CustomerService customerService;
+    private final EventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -75,6 +79,14 @@ public class OrderServiceImpl implements OrderService {
 
 
         // Kafka send
+        eventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CREATED",
+                Map.of( "orderId", order.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "status", order.getOrderStatus().name(),
+                        "amountUnits", order.getAmount().getAmountUnits(),
+                        "amountCurrent", order.getAmount().getCurrency()
+                        )
+                );
 
         return orderMapper.toResponse(order);
     }
@@ -99,6 +111,16 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setOrderStatus(OrderStatus.CANCELLED);
         order = orderRepository.save(order);
+
+        eventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CANCEL",
+                Map.of( "orderId", order.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "orderStatus", order.getOrderStatus().name(),
+                        "amountUnits", order.getAmount().getAmountUnits(),
+                        "amountCurrent", order.getAmount().getCurrency()
+                )
+        );
+
         return orderMapper.toResponse(order);
     }
 
