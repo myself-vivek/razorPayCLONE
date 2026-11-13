@@ -29,7 +29,7 @@ public class MerchantWebhookConfig extends BaseEntity {
     private String targetUrl;
 
     @Column(nullable = false)
-    private String webhookSecretHash;
+    private String webhookSecret;
 
     @Column(nullable = false)
     private Boolean enable = true;
