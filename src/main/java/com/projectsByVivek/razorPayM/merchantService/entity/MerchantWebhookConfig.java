@@ -36,4 +36,17 @@ public class MerchantWebhookConfig extends BaseEntity {
 
     @Column(length = 255)
     private String eventType;
+
+    public boolean isSubscribedTo(String eventType){
+        if(eventType == null || eventType.isBlank()){
+            return true;
+        }
+        for(String type : eventType.split(",")){
+            String trimmed = type.trim();
+            if(trimmed.equalsIgnoreCase("All") || trimmed.equalsIgnoreCase(eventType)){
+                return true;
+            }
+        }
+        return false;
+    }
 }

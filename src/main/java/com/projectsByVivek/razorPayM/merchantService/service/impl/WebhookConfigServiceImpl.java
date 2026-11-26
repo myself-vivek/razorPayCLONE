@@ -2,8 +2,10 @@ package com.projectsByVivek.razorPayM.merchantService.service.impl;
 
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
 import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
+import com.projectsByVivek.razorPayM.merchantService.api.MerchantWebhookApi;
 import com.projectsByVivek.razorPayM.merchantService.dto.request.UpdateWebhookConfigRequest;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.WebhookConfigResponse;
+import com.projectsByVivek.razorPayM.common.dto.WebhookTarget;
 import com.projectsByVivek.razorPayM.merchantService.entity.Merchant;
 import com.projectsByVivek.razorPayM.merchantService.entity.MerchantWebhookConfig;
 import com.projectsByVivek.razorPayM.merchantService.mapper.WebhookConfigMapper;
@@ -24,7 +26,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class WebhookConfigServiceImpl implements WebhookConfigService {
+public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantWebhookApi {
 
     private final MerchantRepository merchantRepository;
     private final WebhookConfigRepository webhookConfigRepository;
@@ -92,5 +94,19 @@ public class WebhookConfigServiceImpl implements WebhookConfigService {
     private MerchantWebhookConfig requireOwnedConfig(UUID merchantId, UUID configId){
         return webhookConfigRepository.findByIdAndMerchant_Id(configId, merchantId)
                 .orElseThrow(()-> new ResourceNotFoundException("MerchantWebhookConfig", configId));
+    }
+
+    @Override
+    public List<WebhookTarget> getActiveConfigForEvent(UUID merchantId, String eventType) {
+        return webhookConfigRepository.findByMerchant_IdAndEnableTrue(merchantId)
+                .stream().filter(config -> config.isSubscribedTo(eventType))
+                .map(config ->{
+                    byte [] decryptedSecretBytes =
+                            bytesEncryptor.decrypt(config.getWebhookSecret().getBytes(StandardCharsets.UTF_8));
+
+                    return new WebhookTarget(config.getId(), config.getTargetUrl(),
+                            new String(decryptedSecretBytes, StandardCharsets.UTF_8));
+                }).toList();
+
     }
 }
