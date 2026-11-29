@@ -33,12 +33,15 @@ spring:
       group-id: razorpay-monolith
       auto-offset-reset: earliest
       enable-auto-commit: false
-      key-deserializer: org.apache.kafka.common.serialization.StringSerializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonSerializer
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: "com.projectsByVivek.razorPayM.*"
         spring.json.use.type.headers: false
         spring.json.value.default.type: java.util.LinkedHashMap
+  threads:
+    virtual:
+      enabled: true
 
 vault:
   master-key: ${MASTER_KEY}
@@ -80,3 +83,4 @@ app:
     delivery:
       redis-key: "webhook-retry"
       poll-batch-size: 100
+      signature-header: "X-Razorpay-Signature"
