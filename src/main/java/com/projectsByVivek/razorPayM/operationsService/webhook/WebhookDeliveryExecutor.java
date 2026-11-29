@@ -27,6 +27,7 @@ public class WebhookDeliveryExecutor {
     private final WebhookEventRepository webhookEventRepository;
     private final WebhookRetryQueue webhookRetryQueue;
     private final RestClient restClient;
+    private final WebhookDlqRecoder webhookDlqRecoder;
 
     @Value("${app.webhook.delivery.signature-header}")
     private String signatureHeader;
@@ -95,8 +96,7 @@ public class WebhookDeliveryExecutor {
 
         if(event.getAttempts() >= MAX_ATTEMPTS){
             event.setWebhookEventStatus(WebhookEventStatus.DEAD);
-
-            // TODO: dlq here
+            webhookDlqRecoder.recordAfterAttemptsExhausted(event, error);
             return;
         }
 
