@@ -6,7 +6,7 @@ public record WebhookConfigResponse(
         UUID id,
         String targetUrl,
         String webhookSecret,
-        boolean enabled,
-        String eventTypes
+        boolean enable,
+        String eventType
 ) {
 }

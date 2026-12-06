@@ -9,9 +9,11 @@ import com.projectsByVivek.razorPayM.operationsService.repository.WebhookEventRe
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.dao.DataAccessException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
@@ -29,6 +31,7 @@ public class WebhookKafkaConsumer {
     private final SignerUtil signerUtil;
     private final WebhookEventRepository webhookEventRepository;
     private final WebhookRetryQueue webhookRetryQueue;
+    private final WebhookDlqRecoder webhookDlqRecoder;
 
     @KafkaListener(topics = {
             "${app.kafka.topics.payment:payment.events}",
@@ -80,14 +83,18 @@ public class WebhookKafkaConsumer {
                 webHookEvent = webhookEventRepository.save(webHookEvent);
 
                 webhookRetryQueue.enqueue(webHookEvent.getId(), webHookEvent.getNextRetryAt());
-
+                log.debug("Created a webhook event with id={}, eventType={}", webHookEvent.getId(), eventType);
             }
 
             ack.acknowledge();
-        } catch (Exception e){
-            log.error("Webhook consumer failed to consume the record, offset: {}",record.offset());
+        } catch (DataAccessException | CannotCreateTransactionException dbDown){
+            log.error("Webhook consumer failed due to DB down, Could not process the record offset: {}",
+                    record.offset());
+        } catch (Exception logicError){
 
-            // TODO: check exception
+            webhookDlqRecoder.recordConsumerFailed(record, logicError.getMessage());
+
+            ack.acknowledge();
         }
     }
 }

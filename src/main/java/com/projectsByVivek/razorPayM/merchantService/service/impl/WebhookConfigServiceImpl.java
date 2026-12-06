@@ -34,6 +34,17 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
     private final WebhookConfigMapper webhookConfigMapper;
 
 
+
+    private String validateEventType(String eventType) {
+
+        if (eventType == null || eventType.isBlank()) {
+            throw new IllegalArgumentException("Event type cannot be empty");
+        }
+
+        return eventType.trim().toUpperCase();
+    }
+
+
     @Override
     public WebhookConfigResponse create(UUID merchantId, UpdateWebhookConfigRequest request) {
 
@@ -48,7 +59,7 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
                 .merchant(merchant)
                 .targetUrl(request.targetUrl())
                 .enable(true)
-                .eventType(request.eventTypes())
+                .eventType(validateEventType(request.eventType()))
                 .webhookSecret(encryptedSecret)
                 .build();
 
@@ -76,7 +87,7 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
     public WebhookConfigResponse update(UUID merchantId, UUID configId, UpdateWebhookConfigRequest request) {
         MerchantWebhookConfig config = requireOwnedConfig(merchantId, configId);
         config.setTargetUrl(request.targetUrl());
-        config.setEventType(request.eventTypes());
+        config.setEventType(validateEventType(request.eventType()));
         log.info("Merchant webhook config updated id={}, merchantId={}", configId, merchantId);
         return webhookConfigMapper.toResponse(config, null);
     }
@@ -101,8 +112,10 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
         return webhookConfigRepository.findByMerchant_IdAndEnableTrue(merchantId)
                 .stream().filter(config -> config.isSubscribedTo(eventType))
                 .map(config ->{
+
+                    byte [] encryptedSecretBytes = Base64.getDecoder().decode(config.getWebhookSecret());
                     byte [] decryptedSecretBytes =
-                            bytesEncryptor.decrypt(config.getWebhookSecret().getBytes(StandardCharsets.UTF_8));
+                            bytesEncryptor.decrypt(encryptedSecretBytes);
 
                     return new WebhookTarget(config.getId(), config.getTargetUrl(),
                             new String(decryptedSecretBytes, StandardCharsets.UTF_8));

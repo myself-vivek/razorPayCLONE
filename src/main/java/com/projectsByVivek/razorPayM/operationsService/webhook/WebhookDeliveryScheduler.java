@@ -47,10 +47,20 @@ public class WebhookDeliveryScheduler {
 
         if(due.isEmpty()) return;
 
+        log.debug("Found {} webhook events ready for delivery", due.size());
+
         for(UUID webhookEventId : due){
 
             virtualThreadExecutor.submit(()-> {
-                webhookDeliveryExecutor.deliver(webhookEventId);
+
+                log.debug("Submitting webhook delivery for eventId={}", webhookEventId);
+                try{
+                    webhookDeliveryExecutor.deliver(webhookEventId);
+                } catch (Exception e){
+                    log.error("Unexpected error delivering webhook eventId={}",
+                            webhookEventId, e);
+                };
+
             });
         }
     }

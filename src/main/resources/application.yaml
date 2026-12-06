@@ -14,7 +14,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -39,6 +39,8 @@ spring:
         spring.json.trusted.packages: "com.projectsByVivek.razorPayM.*"
         spring.json.use.type.headers: false
         spring.json.value.default.type: java.util.LinkedHashMap
+    listener:
+      ack-mode: manual
   threads:
     virtual:
       enabled: true

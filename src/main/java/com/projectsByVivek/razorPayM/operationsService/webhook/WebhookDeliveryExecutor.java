@@ -42,6 +42,9 @@ public class WebhookDeliveryExecutor {
 
     @Transactional
     public void deliver(UUID webhookEventId){
+
+        log.debug("Starting webhook delivery for eventId={}", webhookEventId);
+
         Optional<WebHookEvent> webHookEvent =  webhookEventRepository.findById(webhookEventId);
 
         if(webHookEvent.isEmpty()){
@@ -55,11 +58,17 @@ public class WebhookDeliveryExecutor {
                 || event.getWebhookEventStatus() ==  WebhookEventStatus.DEAD){
             log.warn("Cannot deliver the event {} in status {}", webhookEventId,
                     event.getWebhookEventStatus());
+            return;
         }
 
         event.setAttempts(event.getAttempts() + 1);
 
         event.setLastAttemptAt(LocalDateTime.now());
+
+        log.debug("Sending webhook request: eventId={}, url={}, attempt={}",
+                event.getId(),
+                event.getTargetUrl(),
+                event.getAttempts());
 
         try{
 
@@ -81,11 +90,15 @@ public class WebhookDeliveryExecutor {
                 event.setWebhookEventStatus(WebhookEventStatus.DELIVERED);
                 event.setDeliveredAt(LocalDateTime.now());
                 webhookEventRepository.save(event);
+                log.debug("Webhook HTTP response: eventId={}, status={}",
+                        event.getId(), statusCode);
                 return;
             }
             handleAttemptedFailed(event,"HTTP"+statusCode);
 
         } catch (RestClientException e){
+            log.error("Webhook HTTP request failed: eventId={}, error={}",
+                    webhookEventId, e.getMessage(), e);
             event.setLastResponseBody(e.getMessage());
             handleAttemptedFailed(event, e.getMessage());
         }
@@ -108,5 +121,7 @@ public class WebhookDeliveryExecutor {
         webhookEventRepository.save(event);
 
         webhookRetryQueue.enqueue(event.getId(), nextRetryAt);
+        log.error("Webhook event with id {} has been failed with attempts, next retry at: {} = {}",
+                event.getId(), event.getAttempts(), nextRetryAt);
     }
 }

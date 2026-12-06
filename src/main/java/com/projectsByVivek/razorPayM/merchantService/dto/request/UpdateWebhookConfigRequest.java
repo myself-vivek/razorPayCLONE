@@ -13,6 +13,6 @@ public record UpdateWebhookConfigRequest(
 
         // Comma-separated fine-grained event types names
         @Size(max = 1000)
-        String eventTypes
+        String eventType
 ) {
 }

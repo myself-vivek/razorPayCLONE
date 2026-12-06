@@ -23,7 +23,7 @@ public class BankCallbackSimulator {
     private final PaymentService paymentService;
     private final SimulatorConfig simulatorConfig;
 
-    //@Scheduled(fixedDelayString = "${payment.simulator.poll-interval-ms}")
+    @Scheduled(fixedDelayString = "${payment.simulator.poll-interval-ms}")
     public void processCallback(){
 
         LocalDateTime globalWindow = LocalDateTime.now().minusSeconds(1);
