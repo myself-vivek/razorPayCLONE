@@ -3,7 +3,7 @@ package com.projectsByVivek.razorPayM.operationsService.webhook;
 import com.projectsByVivek.razorPayM.common.dto.WebhookTarget;
 import com.projectsByVivek.razorPayM.common.enums.WebhookEventStatus;
 import com.projectsByVivek.razorPayM.common.util.SignerUtil;
-import com.projectsByVivek.razorPayM.merchantService.api.MerchantWebhookApi;
+import com.projectsByVivek.razorPayM.merchantService.api.MerchantLookupService;
 import com.projectsByVivek.razorPayM.operationsService.entity.WebHookEvent;
 import com.projectsByVivek.razorPayM.operationsService.repository.WebhookEventRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ import java.util.UUID;
 @Slf4j
 public class WebhookKafkaConsumer {
 
-    private final MerchantWebhookApi merchantWebhookApi;
+    private final MerchantLookupService merchantLookupService;
     private final ObjectMapper objectMapper;
     private final SignerUtil signerUtil;
     private final WebhookEventRepository webhookEventRepository;
@@ -55,7 +55,7 @@ public class WebhookKafkaConsumer {
 
             UUID merchantId = UUID.fromString(merchantIdRaw.toString());
 
-            List<WebhookTarget> targets = merchantWebhookApi.getActiveConfigForEvent(merchantId, eventType);
+            List<WebhookTarget> targets = merchantLookupService.getActiveConfigForEvent(merchantId, eventType);
             if(targets.isEmpty()){
                 log.warn("No webhook target was found, skipping the event {}", eventType);
                 ack.acknowledge();

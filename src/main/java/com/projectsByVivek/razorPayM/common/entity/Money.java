@@ -12,10 +12,10 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Money {
-    private int amountUnits;
+    private long amountUnits;
     private String currency;
 
-    public static Money of(int amountUnits,String currency){
+    public static Money of(long amountUnits,String currency){
         return new Money(amountUnits,currency);
     }
 

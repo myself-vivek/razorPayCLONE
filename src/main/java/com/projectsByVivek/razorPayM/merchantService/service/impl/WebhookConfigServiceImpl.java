@@ -1,8 +1,9 @@
 package com.projectsByVivek.razorPayM.merchantService.service.impl;
 
+import com.projectsByVivek.razorPayM.common.enums.MerchantStatus;
 import com.projectsByVivek.razorPayM.common.exception.ResourceNotFoundException;
 import com.projectsByVivek.razorPayM.common.util.RandomizerUtil;
-import com.projectsByVivek.razorPayM.merchantService.api.MerchantWebhookApi;
+import com.projectsByVivek.razorPayM.merchantService.api.MerchantLookupService;
 import com.projectsByVivek.razorPayM.merchantService.dto.request.UpdateWebhookConfigRequest;
 import com.projectsByVivek.razorPayM.merchantService.dto.response.WebhookConfigResponse;
 import com.projectsByVivek.razorPayM.common.dto.WebhookTarget;
@@ -26,7 +27,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantWebhookApi {
+public class WebhookConfigServiceImpl implements WebhookConfigService {
 
     private final MerchantRepository merchantRepository;
     private final WebhookConfigRepository webhookConfigRepository;
@@ -107,19 +108,5 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
                 .orElseThrow(()-> new ResourceNotFoundException("MerchantWebhookConfig", configId));
     }
 
-    @Override
-    public List<WebhookTarget> getActiveConfigForEvent(UUID merchantId, String eventType) {
-        return webhookConfigRepository.findByMerchant_IdAndEnableTrue(merchantId)
-                .stream().filter(config -> config.isSubscribedTo(eventType))
-                .map(config ->{
 
-                    byte [] encryptedSecretBytes = Base64.getDecoder().decode(config.getWebhookSecret());
-                    byte [] decryptedSecretBytes =
-                            bytesEncryptor.decrypt(encryptedSecretBytes);
-
-                    return new WebhookTarget(config.getId(), config.getTargetUrl(),
-                            new String(decryptedSecretBytes, StandardCharsets.UTF_8));
-                }).toList();
-
-    }
 }

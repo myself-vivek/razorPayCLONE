@@ -68,4 +68,6 @@ public class  Settlement extends BaseEntity {
 
     private LocalDateTime processAt;
 
+    private String failureReason;
+
 }

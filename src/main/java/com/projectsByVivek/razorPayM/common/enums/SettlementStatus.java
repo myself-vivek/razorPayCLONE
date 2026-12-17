@@ -2,7 +2,7 @@ package com.projectsByVivek.razorPayM.common.enums;
 
 public enum SettlementStatus {
     INITIATED,
-    PROCESSING,
+    TRANSFER_PENDING,
     PROCESSED,
     FAILED
 }
